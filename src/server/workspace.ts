@@ -879,11 +879,13 @@ export class Workspace extends DurableObject<Env> {
     const fresh = this.sql
       .exec("insert or ignore into events (id, at) values (?, ?)", `command:${params.request}`, Date.now()).rowsWritten
     if (!fresh) return { response_type: "ephemeral", text: "already handled" }
-    console.log("command", { user: params.user_id, text: params.text.slice(0, 200) })
     const config = this.config()
     const text = params.text.trim()
     const words = text.split(/\s+/).filter(Boolean)
     const sub = (words[0] ?? "").toLowerCase()
+    // The text holds mentions and transfer notes, so only a known subcommand is logged
+    const known = ["help", "balance", "bal", "top", "leaderboard", "history", "admin", "settings", "give", "send", "pay", "tip"]
+    console.log("command", { user: params.user_id, sub: known.includes(sub) ? sub : "other" })
     const reply = (text: string): SlackMessage => ({ response_type: "ephemeral", text })
 
     if (sub === "" || sub === "help") return reply(this.help(config))
